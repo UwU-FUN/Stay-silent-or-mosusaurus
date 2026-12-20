@@ -199,28 +199,19 @@ loader.load(
       document.getElementById("loading").style.display = "none";
     }, 400);
   },
-
   (xhr) => {
-    if (xhr.total > 0) {
-      const percent = Math.round(
-        (xhr.loaded / xhr.total) * 100
-      );
+  const percent = xhr.total > 0
+    ? Math.round((xhr.loaded / xhr.total) * 100)
+    : 0;
 
-      document.getElementById("loadText").textContent =
-        "Loading your world... " + percent + "%";
+  document.getElementById("loadText").textContent =
+    xhr.total > 0
+      ? "Loading your world... " + percent + "%"
+      : "Downloading your 3D world...";
 
-      document.getElementById("progressBar").style.width =
-        percent + "%";
-    }
-  },
-
-  (error) => {
-    console.error(error);
-
-    document.getElementById("loadText").textContent =
-      "Map failed to load!";
-  }
-);
+  document.getElementById("progressBar").style.width =
+    xhr.total > 0 ? percent + "%" : "30%";
+},
   
 // CAMERA
 let yaw = 0;
