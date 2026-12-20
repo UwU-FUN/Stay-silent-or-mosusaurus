@@ -592,8 +592,25 @@ function animate() {
     -move.x * Math.sin(yaw) +
     move.z * Math.cos(yaw);
 
-  player.position.x += worldX * 5 * dt;
-  player.position.z += worldZ * 5 * dt;
+// WALL COLLISION MOVEMENT
+const moveX = worldX * 5 * dt;
+const moveZ = worldZ * 5 * dt;
+
+// Move left or right if no wall blocks the way
+if (
+  Math.abs(moveX) > 0.0001 &&
+  !isWallBlocked(Math.sign(moveX), 0)
+) {
+  player.position.x += moveX;
+}
+
+// Move forward or backward if no wall blocks the way
+if (
+  Math.abs(moveZ) > 0.0001 &&
+  !isWallBlocked(0, Math.sign(moveZ))
+) {
+  player.position.z += moveZ;
+}
 
   if (move.lengthSq() > 0.01) {
 
