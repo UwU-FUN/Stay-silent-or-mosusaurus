@@ -161,11 +161,27 @@ canvas {
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+  
 // =================================
 // SCENE
 // =================================
 
 const scene = new THREE.Scene();
+
+// WALL COLLISION SYSTEM
+const raycaster = new THREE.Raycaster();
+
+const wallColliders = [];
+
+const playerRadius = 0.4;
+const collisionDistance = 0.55;
+
+const rayDirections = [
+  new THREE.Vector3(1, 0, 0),
+  new THREE.Vector3(-1, 0, 0),
+  new THREE.Vector3(0, 0, 1),
+  new THREE.Vector3(0, 0, -1)
+];
 
 scene.background = new THREE.Color(0x87959c);
 scene.fog = new THREE.Fog(0x87959c, 40, 180);
