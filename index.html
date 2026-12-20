@@ -221,38 +221,10 @@ sun.position.set(20, 40, 20);
 scene.add(sun);
 
 // =================================
-// PLAYER
+// 3D PLAYER
 // =================================
 
 const player = new THREE.Group();
-
-const bodyMaterial = new THREE.MeshStandardMaterial({
-  color: 0x334b38,
-  roughness: 1
-});
-
-const skinMaterial = new THREE.MeshStandardMaterial({
-  color: 0xc58b68,
-  roughness: 1
-});
-
-const body = new THREE.Mesh(
-  new THREE.CapsuleGeometry(0.35, 0.8, 4, 8),
-  bodyMaterial
-);
-
-body.position.y = 0.85;
-
-player.add(body);
-
-const head = new THREE.Mesh(
-  new THREE.SphereGeometry(0.25, 12, 12),
-  skinMaterial
-);
-
-head.position.y = 1.55;
-
-player.add(head);
 
 scene.add(player);
 
@@ -284,6 +256,49 @@ dracoLoader.setDecoderPath(
 
 loader.setDRACOLoader(dracoLoader);
 
+// =================================
+// LOAD 3D PLAYER MODEL
+// =================================
+
+const characterLoader = new GLTFLoader();
+
+characterLoader.setDRACOLoader(dracoLoader);
+
+characterLoader.load(
+  "./3d_scan_man_silent.glb",
+
+  (gltf) => {
+    const character = gltf.scene;
+
+    // Calculate character size
+    const box = new THREE.Box3().setFromObject(character);
+    const size = new THREE.Vector3();
+
+    box.getSize(size);
+
+    // Set character height to approximately 1.8 metres
+    const targetHeight = 1.8;
+    const scale = targetHeight / size.y;
+
+    character.scale.setScalar(scale);
+    character.updateMatrixWorld(true);
+
+    // Put feet on ground
+    const newBox = new THREE.Box3().setFromObject(character);
+    character.position.y -= newBox.min.y;
+
+    player.add(character);
+
+    console.log("3D player loaded!");
+  },
+
+  undefined,
+
+  (error) => {
+    console.error("PLAYER MODEL ERROR:", error);
+  }
+);
+  
 const mapURL = new URL(
   "./maple_lantern_house-compressed.glb",
   import.meta.url
