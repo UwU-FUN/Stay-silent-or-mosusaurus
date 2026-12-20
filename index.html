@@ -169,8 +169,8 @@ head.castShadow = true;
 player.add(head);
 
 scene.add(player);
+// LOAD MAP WITH PROGRESS
 
-// LOAD YOUR MAP
 const loader = new GLTFLoader();
 
 loader.load(
@@ -183,27 +183,45 @@ loader.load(
 
     map.traverse((obj) => {
       if (obj.isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
+        obj.castShadow = false;
+        obj.receiveShadow = false;
       }
     });
 
     scene.add(map);
 
-    document.getElementById("loading").style.display = "none";
+    document.getElementById("loadText").textContent =
+      "World loaded!";
 
-    console.log("Map loaded!");
+    document.getElementById("progressBar").style.width = "100%";
+
+    setTimeout(() => {
+      document.getElementById("loading").style.display = "none";
+    }, 400);
   },
 
-  undefined,
+  (xhr) => {
+    if (xhr.total > 0) {
+      const percent = Math.round(
+        (xhr.loaded / xhr.total) * 100
+      );
+
+      document.getElementById("loadText").textContent =
+        "Loading your world... " + percent + "%";
+
+      document.getElementById("progressBar").style.width =
+        percent + "%";
+    }
+  },
 
   (error) => {
-    console.error("Map loading error:", error);
-    document.querySelector("#loading p").textContent =
-      "Map failed to load. Check the GLB filename.";
+    console.error(error);
+
+    document.getElementById("loadText").textContent =
+      "Map failed to load!";
   }
 );
-
+  
 // CAMERA
 let yaw = 0;
 let pitch = 0.2;
