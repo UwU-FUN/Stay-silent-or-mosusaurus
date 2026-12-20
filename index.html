@@ -182,7 +182,23 @@ const rayDirections = [
   new THREE.Vector3(0, 0, 1),
   new THREE.Vector3(0, 0, -1)
 ];
+  
+function isWallBlocked(dx, dz) {
+  const direction = new THREE.Vector3(dx, 0, dz).normalize();
 
+  const origin = new THREE.Vector3(
+    player.position.x,
+    player.position.y + 0.8,
+    player.position.z
+  );
+
+  raycaster.set(origin, direction);
+  raycaster.far = collisionDistance;
+
+  const hits = raycaster.intersectObjects(wallColliders, true);
+
+  return hits.length > 0;
+}
 scene.background = new THREE.Color(0x87959c);
 scene.fog = new THREE.Fog(0x87959c, 40, 180);
 
