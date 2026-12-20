@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
 <title>SATY SILENT</title>
 
 <style>
@@ -13,10 +14,12 @@
   box-sizing: border-box;
 }
 
-body {
+html, body {
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: #111;
-  font-family: Arial;
+  font-family: Arial, sans-serif;
   touch-action: none;
 }
 
@@ -24,10 +27,74 @@ canvas {
   display: block;
 }
 
+/* LOADING SCREEN */
+#loading {
+  position: fixed;
+  inset: 0;
+  background: #101010;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  z-index: 10;
+  gap: 14px;
+}
+
+#loading h1 {
+  font-size: 27px;
+  letter-spacing: 4px;
+}
+
+#loadText {
+  color: #aaa;
+  font-size: 13px;
+}
+
+#progress {
+  width: 220px;
+  height: 8px;
+  background: #444;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#progressBar {
+  width: 0%;
+  height: 100%;
+  background: #8dbb86;
+  transition: width 0.2s;
+}
+
+#progressBar.indeterminate {
+  width: 35%;
+  animation: loading 1.2s infinite ease-in-out;
+}
+
+@keyframes loading {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(320%); }
+}
+
+/* GAME INFO */
+#info {
+  position: fixed;
+  top: 15px;
+  left: 15px;
+  padding: 10px 14px;
+  background: #0009;
+  color: white;
+  border-radius: 8px;
+  z-index: 4;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+/* JOYSTICK */
 #joystick {
   position: fixed;
-  bottom: 35px;
-  left: 35px;
+  bottom: 30px;
+  left: 30px;
   width: 125px;
   height: 125px;
   background: #ffffff30;
@@ -47,6 +114,7 @@ canvas {
   top: 33px;
 }
 
+/* CAMERA TOUCH AREA */
 #look {
   position: fixed;
   right: 0;
@@ -56,48 +124,22 @@ canvas {
   z-index: 2;
   touch-action: none;
 }
-
-#info {
-  position: fixed;
-  top: 15px;
-  left: 15px;
-  color: white;
-  background: #0009;
-  padding: 12px;
-  border-radius: 8px;
-  z-index: 4;
-  pointer-events: none;
-}
-
-#loading {
-  position: fixed;
-  inset: 0;
-  background: #101010;
-  color: white;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  z-index: 10;
-}
-
-#loading p {
-  margin-top: 12px;
-  color: #aaa;
-}
 </style>
 </head>
 
 <body>
+
+<!-- LOADING -->
 <div id="loading">
   <h1>SATY SILENT</h1>
-  <p id="loadText">Loading your world... 0%</p>
+  <p id="loadText">Preparing game...</p>
 
   <div id="progress">
     <div id="progressBar"></div>
   </div>
 </div>
-  
-<div id="info">WASD / Arrows to Move</div>
+
+<div id="info">WASD / Arrow Keys to Move</div>
 
 <div id="joystick">
   <div id="stick"></div>
@@ -113,10 +155,14 @@ import * as THREE from
 import { GLTFLoader } from
 "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
 
+// =================================
 // SCENE
+// =================================
+
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87a0a8);
-scene.fog = new THREE.Fog(0x87a0a8, 30, 150);
+
+scene.background = new THREE.Color(0x87959c);
+scene.fog = new THREE.Fog(0x87959c, 40, 180);
 
 const camera = new THREE.PerspectiveCamera(
   70,
@@ -124,7 +170,11 @@ const camera = new THREE.PerspectiveCamera(
   0.1,
   1000
 );
-  
+
+// =================================
+// RENDERER
+// =================================
+
 const renderer = new THREE.WebGLRenderer({
   antialias: false,
   powerPreference: "high-performance",
@@ -132,102 +182,199 @@ const renderer = new THREE.WebGLRenderer({
 });
 
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+
+renderer.setPixelRatio(
+  Math.min(window.devicePixelRatio, 1.25)
+);
 
 renderer.shadowMap.enabled = false;
+
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 document.body.appendChild(renderer.domElement);
-  
-// LIGHTS
-scene.add(new THREE.HemisphereLight(0xffffff, 0x444455, 2));
 
-const sun = new THREE.DirectionalLight(0xffffff, 2);
+// =================================
+// LIGHTING
+// =================================
+
+const ambient = new THREE.HemisphereLight(
+  0xffffff,
+  0x444455,
+  2
+);
+
+scene.add(ambient);
+
+const sun = new THREE.DirectionalLight(
+  0xffffff,
+  1.5
+);
+
 sun.position.set(20, 40, 20);
-sun.castShadow = true;
+
 scene.add(sun);
 
+// =================================
 // PLAYER
+// =================================
+
 const player = new THREE.Group();
+
+const bodyMaterial = new THREE.MeshStandardMaterial({
+  color: 0x334b38,
+  roughness: 1
+});
+
+const skinMaterial = new THREE.MeshStandardMaterial({
+  color: 0xc58b68,
+  roughness: 1
+});
 
 const body = new THREE.Mesh(
   new THREE.CapsuleGeometry(0.35, 0.8, 4, 8),
-  new THREE.MeshStandardMaterial({color: 0x334b38})
+  bodyMaterial
 );
 
 body.position.y = 0.85;
-body.castShadow = true;
+
 player.add(body);
 
 const head = new THREE.Mesh(
-  new THREE.SphereGeometry(0.25, 16, 16),
-  new THREE.MeshStandardMaterial({color: 0xc58b68})
+  new THREE.SphereGeometry(0.25, 12, 12),
+  skinMaterial
 );
 
 head.position.y = 1.55;
-head.castShadow = true;
+
 player.add(head);
 
 scene.add(player);
-// LOAD MAP WITH PROGRESS
+
+// =================================
+// LOADING ELEMENTS
+// =================================
+
+const loading = document.getElementById("loading");
+const loadText = document.getElementById("loadText");
+const progressBar = document.getElementById("progressBar");
+
+function showError(message) {
+  loadText.textContent = message;
+  progressBar.classList.remove("indeterminate");
+  progressBar.style.width = "0%";
+}
+
+// =================================
+// LOAD YOUR 3D MAP
+// =================================
 
 const loader = new GLTFLoader();
 
-loader.load(
+const mapURL = new URL(
   "./maple_lantern_house-compressed.glb",
+  import.meta.url
+).href;
+
+loadText.textContent = "Connecting to map...";
+
+loader.load(
+
+  mapURL,
 
   (gltf) => {
+
     const map = gltf.scene;
 
     map.position.set(0, 0, 0);
 
     map.traverse((obj) => {
+
       if (obj.isMesh) {
+
         obj.castShadow = false;
         obj.receiveShadow = false;
+
       }
+
     });
 
     scene.add(map);
 
-    document.getElementById("loadText").textContent =
-      "World loaded!";
+    progressBar.classList.remove("indeterminate");
+    progressBar.style.width = "100%";
 
-    document.getElementById("progressBar").style.width = "100%";
+    loadText.textContent = "World loaded!";
+
+    console.log("SATY SILENT: Map loaded successfully.");
 
     setTimeout(() => {
-      document.getElementById("loading").style.display = "none";
-    }, 400);
+      loading.style.display = "none";
+    }, 600);
+
   },
+
   (xhr) => {
-  const percent = xhr.total > 0
-    ? Math.round((xhr.loaded / xhr.total) * 100)
-    : 0;
 
-  document.getElementById("loadText").textContent =
-    xhr.total > 0
-      ? "Loading your world... " + percent + "%"
-      : "Downloading your 3D world...";
+    if (xhr.total > 0) {
 
-  document.getElementById("progressBar").style.width =
-    xhr.total > 0 ? percent + "%" : "30%";
-},
-  
-// CAMERA
-let yaw = 0;
-let pitch = 0.2;
+      const percent = Math.round(
+        (xhr.loaded / xhr.total) * 100
+      );
+
+      progressBar.classList.remove("indeterminate");
+
+      progressBar.style.width = percent + "%";
+
+      loadText.textContent =
+        "Loading world... " + percent + "%";
+
+    } else {
+
+      progressBar.classList.add("indeterminate");
+
+      loadText.textContent =
+        "Downloading 3D world...";
+
+    }
+
+  },
+
+  (error) => {
+
+    console.error("MAP ERROR:", error);
+
+    showError(
+      "Map failed to load. Check filename and GitHub file."
+    );
+
+  }
+
+);
+
+// =================================
+// KEYBOARD CONTROLS
+// =================================
 
 const keys = {};
 
-window.addEventListener("keydown", e => {
+window.addEventListener("keydown", (e) => {
   keys[e.key.toLowerCase()] = true;
 });
 
-window.addEventListener("keyup", e => {
+window.addEventListener("keyup", (e) => {
   keys[e.key.toLowerCase()] = false;
 });
 
-// TOUCH JOYSTICK
+window.addEventListener("blur", () => {
+  Object.keys(keys).forEach(key => {
+    keys[key] = false;
+  });
+});
+
+// =================================
+// MOBILE JOYSTICK
+// =================================
+
 const joystick = document.getElementById("joystick");
 const stick = document.getElementById("stick");
 
@@ -235,28 +382,42 @@ let joyX = 0;
 let joyY = 0;
 let joyPointer = null;
 
-joystick.addEventListener("pointerdown", e => {
+joystick.addEventListener("pointerdown", (e) => {
+
+  if (joyPointer !== null) return;
+
   joyPointer = e.pointerId;
+
   joystick.setPointerCapture(joyPointer);
+
   updateJoy(e);
+
 });
 
-joystick.addEventListener("pointermove", e => {
-  if (e.pointerId === joyPointer) updateJoy(e);
+joystick.addEventListener("pointermove", (e) => {
+
+  if (e.pointerId === joyPointer) {
+    updateJoy(e);
+  }
+
 });
 
 function updateJoy(e) {
+
   const rect = joystick.getBoundingClientRect();
 
   let x = e.clientX - rect.left - rect.width / 2;
   let y = e.clientY - rect.top - rect.height / 2;
 
   const max = 35;
+
   const length = Math.hypot(x, y);
 
   if (length > max) {
+
     x = x / length * max;
     y = y / length * max;
+
   }
 
   joyX = x / max;
@@ -264,62 +425,91 @@ function updateJoy(e) {
 
   stick.style.left = (33 + x) + "px";
   stick.style.top = (33 + y) + "px";
+
 }
 
 function resetJoy(e) {
+
   if (e.pointerId !== joyPointer) return;
 
   joyPointer = null;
+
   joyX = 0;
   joyY = 0;
 
   stick.style.left = "33px";
   stick.style.top = "33px";
+
 }
 
 joystick.addEventListener("pointerup", resetJoy);
 joystick.addEventListener("pointercancel", resetJoy);
 
-// TOUCH CAMERA LOOK
+// =================================
+// TOUCH CAMERA
+// =================================
+
 const look = document.getElementById("look");
 
+let yaw = 0;
+let pitch = 0.2;
+
 let lookPointer = null;
+
 let lastX = 0;
 let lastY = 0;
 
-look.addEventListener("pointerdown", e => {
+look.addEventListener("pointerdown", (e) => {
+
   if (lookPointer !== null) return;
 
   lookPointer = e.pointerId;
+
   look.setPointerCapture(lookPointer);
 
   lastX = e.clientX;
   lastY = e.clientY;
+
 });
 
-look.addEventListener("pointermove", e => {
+look.addEventListener("pointermove", (e) => {
+
   if (e.pointerId !== lookPointer) return;
 
   yaw -= (e.clientX - lastX) * 0.005;
+
   pitch -= (e.clientY - lastY) * 0.005;
 
-  pitch = THREE.MathUtils.clamp(pitch, -0.3, 1.0);
+  pitch = THREE.MathUtils.clamp(
+    pitch,
+    -0.3,
+    1.0
+  );
 
   lastX = e.clientX;
   lastY = e.clientY;
+
 });
 
 function stopLook(e) {
-  if (e.pointerId === lookPointer) lookPointer = null;
+
+  if (e.pointerId === lookPointer) {
+    lookPointer = null;
+  }
+
 }
 
 look.addEventListener("pointerup", stopLook);
 look.addEventListener("pointercancel", stopLook);
 
+// =================================
 // GAME LOOP
+// =================================
+
 const clock = new THREE.Clock();
 
 function animate() {
+
   requestAnimationFrame(animate);
 
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -329,6 +519,7 @@ function animate() {
 
   if (keys["w"] || keys["arrowup"]) forward = 1;
   if (keys["s"] || keys["arrowdown"]) forward = -1;
+
   if (keys["a"] || keys["arrowleft"]) sideways = -1;
   if (keys["d"] || keys["arrowright"]) sideways = 1;
 
@@ -341,24 +532,32 @@ function animate() {
     -forward
   );
 
-  if (move.length() > 1) move.normalize();
-
-  const angle = yaw;
+  if (move.length() > 1) {
+    move.normalize();
+  }
 
   const worldX =
-    move.x * Math.cos(angle) + move.z * Math.sin(angle);
+    move.x * Math.cos(yaw) +
+    move.z * Math.sin(yaw);
 
   const worldZ =
-    -move.x * Math.sin(angle) + move.z * Math.cos(angle);
+    -move.x * Math.sin(yaw) +
+    move.z * Math.cos(yaw);
 
   player.position.x += worldX * 5 * dt;
   player.position.z += worldZ * 5 * dt;
 
   if (move.lengthSq() > 0.01) {
-    player.rotation.y = Math.atan2(worldX, worldZ);
+
+    player.rotation.y = Math.atan2(
+      worldX,
+      worldZ
+    );
+
   }
 
   // FOLLOW CAMERA
+
   const distance = 6;
 
   const target = new THREE.Vector3(
@@ -376,17 +575,30 @@ function animate() {
   camera.lookAt(target);
 
   renderer.render(scene, camera);
+
 }
 
 animate();
 
+// =================================
 // RESIZE
+// =================================
+
 window.addEventListener("resize", () => {
+
   camera.aspect = innerWidth / innerHeight;
+
   camera.updateProjectionMatrix();
+
   renderer.setSize(innerWidth, innerHeight);
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 1.25)
+  );
+
 });
 
 </script>
+
 </body>
 </html>
