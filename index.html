@@ -121,18 +121,21 @@ const camera = new THREE.PerspectiveCamera(
   0.1,
   1000
 );
-
+  
 const renderer = new THREE.WebGLRenderer({
-  antialias: true
+  antialias: false,
+  powerPreference: "high-performance",
+  alpha: false
 });
 
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.shadowMap.enabled = true;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+
+renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 document.body.appendChild(renderer.domElement);
-
+  
 // LIGHTS
 scene.add(new THREE.HemisphereLight(0xffffff, 0x444455, 2));
 
