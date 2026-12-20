@@ -339,6 +339,17 @@ loader.load(
 
     scene.add(map);
 
+// REGISTER MAP WALL COLLIDERS
+map.updateMatrixWorld(true);
+
+map.traverse((obj) => {
+  if (obj.isMesh) {
+    wallColliders.push(obj);
+  }
+});
+
+console.log("Wall colliders:", wallColliders.length);
+    
     progressBar.classList.remove("indeterminate");
     progressBar.style.width = "100%";
 
