@@ -276,6 +276,14 @@ function showError(message) {
 
 const loader = new GLTFLoader();
 
+const dracoLoader = new DRACOLoader();
+
+dracoLoader.setDecoderPath(
+  "https://www.gstatic.com/draco/versioned/decoders/1.5.7/"
+);
+
+loader.setDRACOLoader(dracoLoader);
+
 const mapURL = new URL(
   "./maple_lantern_house-compressed.glb",
   import.meta.url
@@ -284,24 +292,18 @@ const mapURL = new URL(
 loadText.textContent = "Connecting to map...";
 
 loader.load(
-
   mapURL,
 
   (gltf) => {
-
     const map = gltf.scene;
 
     map.position.set(0, 0, 0);
 
     map.traverse((obj) => {
-
       if (obj.isMesh) {
-
         obj.castShadow = false;
         obj.receiveShadow = false;
-
       }
-
     });
 
     scene.add(map);
@@ -311,50 +313,32 @@ loader.load(
 
     loadText.textContent = "World loaded!";
 
-    console.log("SATY SILENT: Map loaded successfully.");
-
     setTimeout(() => {
       loading.style.display = "none";
     }, 600);
-
   },
 
   (xhr) => {
-
     if (xhr.total > 0) {
-
       const percent = Math.round(
         (xhr.loaded / xhr.total) * 100
       );
 
       progressBar.classList.remove("indeterminate");
-
       progressBar.style.width = percent + "%";
 
       loadText.textContent =
         "Loading world... " + percent + "%";
-
     } else {
-
       progressBar.classList.add("indeterminate");
-
-      loadText.textContent =
-        "Downloading 3D world...";
-
+      loadText.textContent = "Downloading 3D world...";
     }
-
   },
 
   (error) => {
-
     console.error("MAP ERROR:", error);
-
-    showError(
-      "Map failed to load. Check filename and GitHub file."
-    );
-
+    showError("Map loading failed. Check Draco decoder or textures.");
   }
-
 );
 
 // =================================
